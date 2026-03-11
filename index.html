@@ -1,0 +1,200 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iPhone Savings Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;background:#f5f7fb;margin:0;padding:20px}
+.container{max-width:750px;margin:auto;background:white;padding:20px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+h1{text-align:center}
+.progress{height:25px;background:#ddd;border-radius:20px;overflow:hidden;margin:15px 0}
+.progress-bar{height:100%;background:#4caf50;width:0%}
+button{padding:10px 15px;border:none;border-radius:8px;background:#4caf50;color:white;font-size:16px;cursor:pointer;margin-top:10px}
+button:hover{background:#43a047}
+.reset{background:#f44336;margin-left:10px}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left}
+th{background:#f0f2f7}
+.afford{color:#2e7d32;font-weight:bold}
+.notafford{color:#c62828}
+.small{font-size:12px;color:gray}
+</style>
+</head>
+<body>
+<div class="container"><h1>📱 Save For Your iPhone</h1><p><strong>Goal:</strong> 4,000,000 IDR</p><div class="progress">
+<div class="progress-bar" id="bar"></div>
+</div><p>Saved: <span id="saved">0</span> IDR</p>
+<p>Remaining: <span id="remaining">4000000</span> IDR</p>
+<p>Estimated time to goal: <span id="prediction"></span></p><button onclick="addMoney()">Add 10,000 IDR (School Day)</button> <button class="reset" onclick="resetSavings()">Reset</button>
+
+<h2>📈 Savings Growth</h2>
+<canvas id="chart"></canvas><h2>📊 iPhone Market Prices (Indonesia Used Market)</h2>
+<p class="small">Average prices based on Tokopedia / Shopee market estimates.</p><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Avg Price (IDR)</th>
+<th>Affordability</th>
+<th>Search</th>
+</tr>
+</thead>
+<tbody id="priceTable"></tbody>
+</table><h2>🔔 Price Alert</h2>
+<p id="alert"></p></div><script>
+
+const goal = 4000000
+const dailySave = 10000
+
+let saved = parseInt(localStorage.getItem('savedMoney')||0)
+let history = JSON.parse(localStorage.getItem('history')||"[]")
+
+const iphonePrices=[
+{model:"iPhone XR",price:2500000,search:"https://www.tokopedia.com/search?q=iphone%20xr%20bekas"},
+{model:"iPhone 11",price:3200000,search:"https://www.tokopedia.com/search?q=iphone%2011%20bekas"},
+{model:"iPhone 12",price:4100000,search:"https://www.tokopedia.com/search?q=iphone%2012%20bekas"},
+{model:"iPhone 13 mini",price:4700000,search:"https://www.tokopedia.com/search?q=iphone%2013%20mini%20bekas"},
+{model:"iPhone 13",price:5200000,search:"https://www.tokopedia.com/search?q=iphone%2013%20bekas"},
+{model:"iPhone 14",price:8500000,search:"https://www.tokopedia.com/search?q=iphone%2014%20bekas"}
+]
+
+function updateUI(){
+
+let remaining=Math.max(goal-saved,0)
+
+document.getElementById("saved").innerText=saved.toLocaleString()
+document.getElementById("remaining").innerText=remaining.toLocaleString()
+
+let percent=(saved/goal)*100
+
+document.getElementById("bar").style.width=percent+"%"
+
+updatePrediction()
+updateTable()
+updateChart()
+checkAlerts()
+
+}
+
+function updatePrediction(){
+
+let monthly=200000
+let remaining=goal-saved
+
+if(remaining<=0){
+
+document.getElementById("prediction").innerText="Goal reached 🎉"
+return
+
+}
+
+let months=Math.ceil(remaining/monthly)
+
+let today=new Date()
+
+let future=new Date(today.setMonth(today.getMonth()+months))
+
+let text=months+" months (~"+future.toLocaleDateString()+")"
+
+document.getElementById("prediction").innerText=text
+
+}
+
+function updateTable(){
+
+let table=document.getElementById("priceTable")
+
+table.innerHTML=""
+
+iphonePrices.forEach(phone=>{
+
+let afford=saved>=phone.price
+
+let row=document.createElement("tr")
+
+row.innerHTML=`
+<td>${phone.model}</td>
+<td>${phone.price.toLocaleString()}</td>
+<td class="${afford?"afford":"notafford"}">${afford?"✔ Can buy":"❌ Not yet"}</td>
+<td><a href="${phone.search}" target="_blank">Search</a></td>
+`
+
+ table.appendChild(row)
+
+})
+
+}
+
+function addMoney(){
+
+saved+=dailySave
+
+history.push(saved)
+
+localStorage.setItem("savedMoney",saved)
+localStorage.setItem("history",JSON.stringify(history))
+
+updateUI()
+
+}
+
+function resetSavings(){
+
+if(confirm("Reset savings?")){
+
+saved=0
+history=[]
+
+localStorage.removeItem("savedMoney")
+localStorage.removeItem("history")
+
+updateUI()
+
+}
+
+}
+
+function updateChart(){
+
+let ctx=document.getElementById("chart")
+
+if(window.chart)window.chart.destroy()
+
+window.chart=new Chart(ctx,{
+
+type:"line",
+
+data:{
+labels:history.map((_,i)=>"Day "+(i+1)),
+datasets:[{
+label:"Savings",
+data:history
+}]
+}
+
+})
+
+}
+
+function checkAlerts(){
+
+let alert=""
+
+iphonePrices.forEach(p=>{
+
+if(saved>=p.price){
+
+alert="You can afford a "+p.model+" now!"
+
+}
+
+})
+
+document.getElementById("alert").innerText=alert
+
+}
+
+updateUI()
+
+</script></body>
+</html>
